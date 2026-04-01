@@ -15,8 +15,9 @@ public class RequestLogFilter implements Filter {
                          ServletResponse servletResponse,
                          FilterChain filterChain) throws IOException, ServletException {
         String requestUri = ((HttpServletRequest)servletRequest).getRequestURI();
+        String method = ((HttpServletRequest)servletRequest).getMethod();
 
-        log.info("received request for {}", requestUri);
+        log.info("received {} request for {}", method, requestUri);
         filterChain.doFilter(servletRequest, servletResponse);
         log.info("response send for requested {}", requestUri);
     }

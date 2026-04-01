@@ -4,21 +4,40 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ApiResponse(content = @Content(mediaType = "application/json"))
+    public ApiError handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
+        log.warn(ex.getMessage(), ex);
+        var bindingResult = ex.getBindingResult();
+        String message = "Validation failed for " + bindingResult.getObjectName() + ". " +
+                bindingResult.getFieldErrors().stream()
+                        .map(fieldError -> "Field " + fieldError.getField() + " " + fieldError.getDefaultMessage())
+                        .collect(Collectors.joining("; "));
+        return new ApiError(
+                HttpStatus.BAD_REQUEST.value(),
+                ex.getClass().getSimpleName(),
+                message
+        );
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ApiResponse(content = @Content(mediaType = "application/json"))
     public ApiError handleIllegalArgumentException(IllegalArgumentException ex) {
-        log.error(ex.getMessage(), ex);
+        log.warn(ex.getMessage(), ex);
         return new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
                 ex.getClass().getSimpleName(),
@@ -30,7 +49,7 @@ public class ApiExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ApiResponse(content = @Content(mediaType = "application/json"))
     public ApiError handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex) {
-        log.error(ex.getMessage(), ex);
+        log.warn(ex.getMessage(), ex);
         return new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
                 ex.getClass().getSimpleName(),
@@ -54,7 +73,7 @@ public class ApiExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     @ApiResponse(content = @Content(mediaType = "application/json"))
     public ApiError handleNoResourceFoundException(NoResourceFoundException ex) {
-        log.error(ex.getMessage(), ex);
+        log.warn(ex.getMessage(), ex);
         return new ApiError(
                 HttpStatus.NOT_FOUND.value(),
                 ex.getClass().getSimpleName(),

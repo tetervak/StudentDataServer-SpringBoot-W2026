@@ -9,18 +9,16 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
 @Slf4j
 @RestController
 @RequestMapping(value = "/api/students", produces = "application/json")
-@Tag(name = "Cities", description = "Endpoints for managing student data")
+@Tag(name = "Students", description = "Endpoints for managing student data")
 public class StudentDataController {
 
     private final StudentRepository studentRepository;
@@ -46,6 +44,44 @@ public class StudentDataController {
         return studentRepository.findById(id)
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new NoResourceFoundException(HttpMethod.GET, null, "/api/students/" + id));
+    }
+
+
+    @PostMapping(produces = "application/json")
+    @Operation(summary = "Create a new student record", description = "Creates a new student record entry")
+    public Student createStudent(@RequestBody @Valid Student student) {
+        log.trace("createStudent() is called with student={}", student);
+        return studentRepository.save(student);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update an existing student record", description = "Updates an existing student record entry")
+    public ResponseEntity<Student> updateStudent(@PathVariable String id, @Valid @RequestBody Student student)
+            throws  NoResourceFoundException {
+        log.trace("updateStudent() is called with id={} and student={}", id, student);
+        return studentRepository.findById(id)
+                .map(existingStudent -> {
+                    existingStudent.setName(student.getName());
+                    existingStudent.setAge(student.getAge());
+                    existingStudent.setEnrolled(student.isEnrolled());
+                    existingStudent.setGpa(student.getGpa());
+                    existingStudent.setEmail(student.getEmail());
+                    Student updatedCity = studentRepository.save(existingStudent);
+                    return ResponseEntity.ok(updatedCity);
+                })
+                .orElseThrow(() -> new NoResourceFoundException(HttpMethod.GET, null, "/api/cities/" + id));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a student record by ID", description = "Deletes a student record with the specified ID")
+    public  ResponseEntity<Void> deleteStudent(@PathVariable String id) throws  NoResourceFoundException {
+        log.trace("deleteStudent() is called with id={}", id);
+        if (studentRepository.existsById(id)) {
+            studentRepository.deleteById(id);
+            return ResponseEntity.noContent().build();
+        } else {
+            throw  new NoResourceFoundException(HttpMethod.GET, null, "/api/cities/" + id);
+        }
     }
 
 
